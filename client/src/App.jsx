@@ -4,6 +4,7 @@ import { GuestMainPage } from "./components/GuestMainPage";
 import { Navbar } from "./components/Navbar";
 import { LeftSide } from "./components/LeftSide";
 import { ExplorePage } from "./components/ExplorePage";
+import { NewsPage } from "./components/NewsPage";
 import { CreatePage } from "./components/CreatePage";
 import { LoginPage } from "./components/AuthPage/LoginPage";
 import { SignupPage } from "./components/AuthPage/SignupPage";
@@ -45,6 +46,7 @@ export default function App() {
         )}
         
         <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/news" element={<NewsPage />} />
         
         <Route element={<ProtectedRoutes />}>
           <Route path="/create" element={<CreatePage />} />

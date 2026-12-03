@@ -1,49 +1,65 @@
-const pool = require("../../config/db");
-const axios = require("axios");
-const format = require("pg-format");
+const pool = require('../../config/db');
+const axios = require('axios');
+const format = require('pg-format');
+const env = require('../../config/env');
+const logger = require('../../config/logger');
+const { parsePagination } = require('../../utils/pagination');
 
-const fetchPaginatedNews = async (limit = 5, cursor = null) => {
-  let query;
-  let queryParams;
+const fetchPaginatedNews = async (limit = 5, cursor = null, searchQuery = '') => {
+  const { limit: safeLimit } = parsePagination({ limit }, 5);
+  const trimmedSearch = typeof searchQuery === 'string' ? searchQuery.trim() : '';
+  const conditions = [];
+  const queryParams = [];
 
   if (cursor) {
-    query = `
-      SELECT * FROM news_articles 
-      WHERE published_at < $1 
-      ORDER BY published_at DESC 
-      LIMIT $2
-    `;
-    queryParams = [cursor, limit];
-  } else {
-    query = `
-      SELECT * FROM news_articles 
-      ORDER BY published_at DESC 
-      LIMIT $1
-    `;
-    queryParams = [limit];
+    queryParams.push(cursor);
+    conditions.push(`published_at < $${queryParams.length}`);
   }
+
+  if (trimmedSearch) {
+    queryParams.push(`%${trimmedSearch}%`);
+    const searchParam = `$${queryParams.length}`;
+    conditions.push(`(title ILIKE ${searchParam} OR description ILIKE ${searchParam})`);
+  }
+
+  queryParams.push(safeLimit);
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const query = `
+    SELECT * FROM news_articles
+    ${whereClause}
+    ORDER BY published_at DESC NULLS LAST, id DESC
+    LIMIT $${queryParams.length}
+  `;
 
   const result = await pool.query(query, queryParams);
   return result.rows;
 };
 
 const syncNewsFromAPI = async () => {
+  if (!env.news.currentsApiKey) {
+    logger.warn('CURRENTS_API_KEY is not configured; skipping news sync.');
+    return;
+  }
+
   const CURRENTS_API_URL = 'https://api.currentsapi.services/v1/latest-news';
 
   const apiResponse = await axios.get(CURRENTS_API_URL, {
     params: { page_size: 30 },
-    headers: { Authorization: process.env.CURRENTS_API_KEY },
+    headers: { Authorization: env.news.currentsApiKey },
   });
 
-  const articles = apiResponse.data.news;
+  const articles = apiResponse.data?.news || [];
+  if (articles.length === 0) {
+    return;
+  }
 
-  const formattedValues = articles.map(a => [
-    a.id || null, 
-    a.title || 'No Title', 
-    a.description || '', 
-    a.url || '', 
-    a.image || null, 
-    a.published || new Date().toISOString()
+  const formattedValues = articles.map((a) => [
+    a.id || null,
+    a.title || 'No Title',
+    a.description || '',
+    a.url || '',
+    a.image || null,
+    a.published || new Date().toISOString(),
   ]);
 
   const newsInsertQuery = format(
@@ -54,7 +70,7 @@ const syncNewsFromAPI = async () => {
   );
 
   await pool.query(newsInsertQuery);
-  console.log(`Worker: Successfully synced articles to database.`);
+  logger.info('Worker: Successfully synced articles to database.');
 };
 
 const cleanupOldNews = async () => {

@@ -1,27 +1,30 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../config/db');
+const logger = require('../config/logger');
 
 const modelsDir = path.join(__dirname, '../models');
 
-async function initializeDatabase() {
+const EXECUTION_ORDER = [
+  'users.model.sql',
+  'refresh_tokens.model.sql',
+  'posts.model.sql',
+  'follows.model.sql',
+  'comment.model.sql',
+  'reactions.model.sql',
+  'news.model.sql',
+  'notifications.model.sql',
+];
+
+async function initializeDatabase({ closePool = false } = {}) {
   try {
-    console.log('Starting database initialization...');
+    logger.info('Starting database initialization...');
 
-    const files = fs.readdirSync(modelsDir).filter(file => file.endsWith('.sql'));
-
-    const executionOrder = [
-      'users.model.sql',
-      'refresh_tokens.model.sql',
-      'posts.model.sql',
-      'follows.model.sql',
-      'comment.model.sql',
-      'reactions.model.sql'
-    ];
+    const files = fs.readdirSync(modelsDir).filter((file) => file.endsWith('.sql'));
 
     files.sort((a, b) => {
-      let indexA = executionOrder.indexOf(a);
-      let indexB = executionOrder.indexOf(b);
+      let indexA = EXECUTION_ORDER.indexOf(a);
+      let indexB = EXECUTION_ORDER.indexOf(b);
       if (indexA === -1) indexA = 999;
       if (indexB === -1) indexB = 999;
       return indexA - indexB;
@@ -30,18 +33,27 @@ async function initializeDatabase() {
     for (const file of files) {
       const filePath = path.join(modelsDir, file);
       const sqlQuery = fs.readFileSync(filePath, 'utf8');
-      
-      console.log(`Executing ${file}...`);
+
+      logger.info(`Executing ${file}...`);
       await pool.query(sqlQuery);
-      console.log(`-> ${file} executed successfully.`);
+      logger.info(`-> ${file} executed successfully.`);
     }
 
-    console.log(':) Database initialization complete!');
+    logger.info(':) Database initialization complete!');
   } catch (error) {
-    console.error(':( Error initializing database:', error);
+    logger.error(':( Error initializing database:', error);
+    throw error;
   } finally {
-    pool.end();
+    if (closePool) {
+      await pool.end();
+    }
   }
 }
 
-initializeDatabase();
+if (require.main === module) {
+  initializeDatabase({ closePool: true }).catch(() => {
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { initializeDatabase, EXECUTION_ORDER };

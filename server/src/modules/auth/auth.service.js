@@ -33,9 +33,18 @@ const registerUser = async (first_name, last_name, username, email, password) =>
     throw new AppError('All the fields are required', 400);
   }
 
+  const trimmedFirstName = String(first_name).trim();
+  const trimmedLastName = String(last_name).trim();
+  const trimmedUsername = String(username).trim();
+  const trimmedEmail = String(email).trim().toLowerCase();
+
+  if (!trimmedFirstName || !trimmedLastName || !trimmedUsername || !trimmedEmail) {
+    throw new AppError('All the fields are required', 400);
+  }
+
   const userAlreadyExists = await pool.query(
-    "SELECT EXISTS ( SELECT 1 FROM users WHERE username = $1 OR email = $2)", 
-    [username, email]
+    'SELECT EXISTS (SELECT 1 FROM users WHERE username = $1 OR email = $2)',
+    [trimmedUsername, trimmedEmail]
   );
 
   if (userAlreadyExists.rows[0].exists) {
@@ -44,11 +53,26 @@ const registerUser = async (first_name, last_name, username, email, password) =>
 
   const hashedPassword = await hashPassword(password);
   const result = await pool.query(
-    "INSERT INTO users (first_name, last_name, username, email, hashedPassword) VALUES ($1, $2, $3, $4, $5) RETURNING user_id AS id, username, email, role_manage AS role", 
-    [first_name, last_name, username, email, hashedPassword]
+    `INSERT INTO users (first_name, last_name, username, email, hashedPassword)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING user_id AS id, username, email, role_manage AS role`,
+    [trimmedFirstName, trimmedLastName, trimmedUsername, trimmedEmail, hashedPassword]
   );
 
-  return result.rows[0];
+  const user = result.rows[0];
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
+  await storeRefreshToken(pool, {
+    userId: user.id,
+    refreshToken,
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user: { id: user.id, username: user.username, role: user.role },
+  };
 };
 
 const loginUser = async (userId, password) => {
@@ -57,7 +81,7 @@ const loginUser = async (userId, password) => {
   }
 
   const userResult = await pool.query(
-    "SELECT user_id AS id, username, role_manage AS role, hashedPassword FROM users WHERE username = $1 OR email = $1", 
+    'SELECT user_id AS id, username, role_manage AS role, hashedPassword FROM users WHERE username = $1 OR email = $1',
     [userId]
   );
 
@@ -67,22 +91,23 @@ const loginUser = async (userId, password) => {
 
   const user = userResult.rows[0];
   const isValidPassword = await comparePassword(password, user.hashedpassword);
-  
+
   if (!isValidPassword) {
     throw new AppError('Invalid userId or password', 400);
   }
 
   await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1 AND expires_at <= NOW()', [user.id]);
 
-  await pool.query(`
-    DELETE FROM refresh_tokens
-    WHERE id IN (
-      SELECT id FROM refresh_tokens
-      WHERE user_id = $1
-      ORDER BY created_at DESC
-      OFFSET 4
-    )
-  `, [user.id]);
+  await pool.query(
+    `DELETE FROM refresh_tokens
+     WHERE id IN (
+       SELECT id FROM refresh_tokens
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       OFFSET 4
+     )`,
+    [user.id]
+  );
 
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
@@ -114,7 +139,7 @@ const refreshUserToken = async (refreshToken) => {
        LIMIT 1`,
       [tokenHash]
     );
-    
+
     if (tokenResult.rows.length === 0) {
       throw new AppError('Unauthorized, refresh token not recognized', 401);
     }
@@ -148,7 +173,7 @@ const refreshUserToken = async (refreshToken) => {
     const newRefreshToken = generateRefreshToken(user);
 
     await client.query('UPDATE refresh_tokens SET is_revoked = TRUE WHERE id = $1', [existingToken.id]);
-    
+
     await client.query('DELETE FROM refresh_tokens WHERE expires_at <= NOW()');
 
     await storeRefreshToken(client, {
@@ -167,8 +192,18 @@ const refreshUserToken = async (refreshToken) => {
   }
 };
 
+const logoutUser = async (refreshToken) => {
+  if (!refreshToken) {
+    return;
+  }
+
+  const tokenHash = hashRefreshToken(refreshToken);
+  await pool.query('DELETE FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
+};
+
 module.exports = {
   registerUser,
   loginUser,
-  refreshUserToken
+  refreshUserToken,
+  logoutUser,
 };

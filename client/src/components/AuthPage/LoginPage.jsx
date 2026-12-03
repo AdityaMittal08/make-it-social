@@ -14,7 +14,6 @@ export function LoginPage() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-
   const [errorMsg, setErrorMsg] = useState("");
 
   const handleChange = (e) => {
@@ -41,7 +40,7 @@ export function LoginPage() {
 
       navigate("/");
     } catch (err) {
-      setErrorMsg(err.message || "An error occured");
+      setErrorMsg(err.response?.data?.message || err.message || "An error occurred");
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +90,6 @@ export function LoginPage() {
           />
         </div>
         <div className="flex-col justify-between text-sm font-bold mt-1">
-          <p className="cursor-pointer">Forgot password?</p>
           <p>
             New?{" "}
             <Link

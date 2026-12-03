@@ -1,4 +1,4 @@
-import api from "./axiosInstance";
+import api from './axiosInstance';
 
 export const postsApi = {
   createPost: async (postData) => {
@@ -21,13 +21,28 @@ export const postsApi = {
     return response.data;
   },
 
+  getAllPostsByUsername: async (username) => {
+    const response = await api.get(`/posts/user/${username}`);
+    return response.data;
+  },
+
+  getLikedPostsByUsername: async (username) => {
+    const response = await api.get(`/posts/user/${username}/liked`);
+    return response.data;
+  },
+
+  getDislikedPostsByUsername: async (username) => {
+    const response = await api.get(`/posts/user/${username}/disliked`);
+    return response.data;
+  },
+
   getAllPostsFeed: async () => {
     const response = await api.get('/posts/home');
     return response.data;
   },
 
   getPostById: async (postId) => {
-    const response = await api.get(`/posts/${postId}`); 
+    const response = await api.get(`/posts/${postId}`);
     return response.data;
   },
 
@@ -41,4 +56,8 @@ export const postsApi = {
     return response.data;
   },
 
+  sharePost: async (postId) => {
+    const response = await api.post(`/posts/${postId}/share`);
+    return response.data;
+  },
 };

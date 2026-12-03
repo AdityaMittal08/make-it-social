@@ -1,23 +1,28 @@
-const {Pool} = require('pg');
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+const { Pool } = require('pg');
+const env = require('./env');
+const logger = require('./logger');
 
 const pool = new Pool({
-  host:     process.env.DB_HOST,
-  port:     process.env.DB_PORT,
-  database: process.env.DB_NAME,
-  user:     process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+  host: env.db.host,
+  port: env.db.port,
+  database: env.db.name,
+  user: env.db.user,
+  password: env.db.password,
 });
 
-pool.connect((err, client, release) => {
-    if (err) return console.error('DB connection error: ', err.stack);
-    console.log('Connected to PostgreSQL');
+if (!env.isTest) {
+  pool.connect((err, client, release) => {
+    if (err) {
+      logger.error('DB connection error', err);
+      return;
+    }
+    logger.info('Connected to PostgreSQL');
     release();
-})
+  });
+}
 
-pool.on('error', (err, client) => {
-  console.error('Unexpected error on idle client', err);
+pool.on('error', (err) => {
+  logger.error('Unexpected error on idle client', err);
 });
 
 module.exports = pool;

@@ -1,5 +1,5 @@
-const express = require('express')
-const usersController = require('./users.controller')
+const express = require('express');
+const usersController = require('./users.controller');
 const verifyJWT = require('../../middlewares/verifyJWT');
 
 const router = express.Router();
@@ -7,14 +7,15 @@ const router = express.Router();
 router.use(verifyJWT);
 
 router.route('/all/explore')
-  .get(usersController.fetchAllUsers)
+  .get(usersController.fetchAllUsers);
+
+router.route('/me')
+  .patch(usersController.updateProfile);
 
 router.route('/:username')
-  .get(usersController.fetchUserDetails)
+  .get(usersController.fetchUserDetails);
 
 router.route('/')
-  .get(usersController.fetchUserById)
-
-module.exports = router;
+  .get(usersController.fetchUserById);
 
 module.exports = router;

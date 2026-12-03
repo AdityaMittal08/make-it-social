@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axiosInstance';
+import { authApi } from '../api/authApi';
 
 const AuthContext = createContext();
 
@@ -14,13 +15,13 @@ export const AuthProvider = ({ children }) => {
         const meResponse = await api.get('/auth/me');
         setUser(meResponse.data?.data?.user || null);
         setIsAuthenticated(true);
-      } catch (error) {
+      } catch {
         try {
           await api.get('/auth/refresh');
           const meResponse = await api.get('/auth/me');
           setUser(meResponse.data?.data?.user || null);
           setIsAuthenticated(true);
-        } catch (refreshError) {
+        } catch {
           setIsAuthenticated(false);
           setUser(null);
         }
@@ -37,9 +38,15 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(true);
   };
 
-  const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error('Error during logout:', error);
+    } finally {
+      setUser(null);
+      setIsAuthenticated(false);
+    }
   };
 
   return (

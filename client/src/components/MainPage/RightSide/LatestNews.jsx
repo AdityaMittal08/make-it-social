@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { newsApi } from "../../../api/newsApi";
@@ -31,7 +32,7 @@ export function LatestNews() {
   }, [inView, hasNextPage, fetchNextPage]);
 
   if (status === 'pending') {
-    return <div className="flex-1 p-6 pt-1 h-full overflow-y-auto font-display scroll-left text-center font-bold text-xl">Loading posts...</div>;
+    return <div className="flex-1 p-6 pt-1 h-full overflow-y-auto font-display scroll-left text-center font-bold text-xl">Loading news...</div>;
   }
 
   if (status === 'error') {
@@ -41,8 +42,14 @@ export function LatestNews() {
   return (
     <>
       <div className="border-[5px] rounded-[25px] bg-[#F0FF9D] border-black mt-[8px] p-3 font-display">
-        <div className="flex justify-center">
+        <div className="flex items-center justify-between gap-2 px-1">
           <p className="text-[24px] font-bold">LATEST FEED...</p>
+          <Link
+            to="/news"
+            className="bg-white border-2 border-black rounded-full px-3 py-0.5 text-xs font-black hover:bg-[#89D3F0] transition-colors shrink-0"
+          >
+            Full Feed →
+          </Link>
         </div>
 
         <hr className="my-2 h-px border-t-0 bg-black"/>

@@ -78,20 +78,23 @@ Before you begin, ensure you have the following installed on your local machine:
         ```bash
         npm install
         ```
-    * Create a `.env` file in the root of the `server/` directory and configure your environment variables. You will need your PostgreSQL credentials and a secret key for JWT authentication:
+    * Create a `.env` file in the root of the `server/` directory and configure your environment variables. You will need your PostgreSQL credentials and secret keys for JWT authentication:
         ```env
-        PORT=5000
+        PORT=3000
         DB_USER=postgres
         DB_PASSWORD=your_database_password
         DB_HOST=localhost
         DB_PORT=5432
-        DB_NAME=make_it_social
-        JWT_SECRET=your_super_secret_jwt_key
-        JWT_REFRESH_SECRET=your_super_secret_refresh_key
+        DB_NAME=makeitsocial
+        ACCESS_TOKEN_SECRET=your_super_secret_access_key
+        REFRESH_TOKEN_SECRET=your_super_secret_refresh_key
+        ACCESS_TOKEN_EXPIRY=15m
+        REFRESH_TOKEN_EXPIRY=7d
+        CURRENTS_API_KEY=your_currents_api_key
         ```
     * Initialize the database (this will run the `.sql` model files to create your tables):
         ```bash
-        node src/database/init_db.js
+        npm run init-db
         ```
     * Start the backend development server:
         ```bash
@@ -114,6 +117,6 @@ Before you begin, ensure you have the following installed on your local machine:
         ```
 
 4.  **Access the Application:**
-    Open your web browser and navigate to the URL provided by Vite (typically `http://localhost:5173`). The backend API will be running on `http://localhost:5000`.
+    Open your web browser and navigate to the URL provided by Vite (typically `http://localhost:5173`). The backend API will be running on `http://localhost:3000`.
 
 ---

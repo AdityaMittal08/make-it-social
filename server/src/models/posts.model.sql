@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS posts (
   likes_count INT DEFAULT 0,
   dislike_count INT DEFAULT 0,
   comments_count INT DEFAULT 0,
+  shares_count INT DEFAULT 0,
   owner_id INT REFERENCES users(user_id) ON DELETE CASCADE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-)
+);
 
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS shares_count INT DEFAULT 0;

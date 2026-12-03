@@ -1,4 +1,13 @@
 {
+  "name": "make-it-social-server",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init-db": "node src/database/init_db.js",
+    "test": "NODE_ENV=test node --test tests/unit/*.test.js tests/integration/*.test.js"
+  },
   "dependencies": {
     "axios": "^1.15.1",
     "bcrypt": "^6.0.0",
