@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://make-it-social.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/"
     }
   ]
 }
