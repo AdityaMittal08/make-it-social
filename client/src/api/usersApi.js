@@ -7,7 +7,7 @@ export const usersApi = {
   },
 
   fetchUserById: async () => {
-    const response = await api.get('/users/');
+    const response = await api.get('/users');
     return response.data;
   },
 

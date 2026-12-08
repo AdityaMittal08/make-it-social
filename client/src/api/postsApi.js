@@ -2,12 +2,12 @@ import api from './axiosInstance';
 
 export const postsApi = {
   createPost: async (postData) => {
-    const response = await api.post('/posts/', postData);
+    const response = await api.post('/posts', postData);
     return response.data;
   },
 
   getAllPostsUser: async () => {
-    const response = await api.get('/posts/');
+    const response = await api.get('/posts');
     return response.data;
   },
 
