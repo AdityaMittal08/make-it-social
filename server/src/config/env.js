@@ -20,6 +20,7 @@ const env = {
     name: process.env.DB_NAME || 'makeitsocial',
     user: process.env.DB_USER || 'postgres',
     password: process.env.DB_PASSWORD || '',
+    sslCa: process.env.DB_SSL_CA || '',
   },
   jwt: {
     accessSecret: process.env.ACCESS_TOKEN_SECRET,

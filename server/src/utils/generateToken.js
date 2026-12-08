@@ -68,14 +68,14 @@ const verifyToken = (token, type = 'access') => {
 const refreshTokenCookieOptions = () => ({
   httpOnly: true,
   secure: env.isProduction,
-  sameSite: 'strict',
+  sameSite: env.isProduction ? 'none' : 'strict',
   maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
 });
 
 const accessTokenCookieOptions = () => ({
   httpOnly: true,
   secure: env.isProduction,
-  sameSite: 'strict',
+  sameSite: env.isProduction ? 'none' : 'strict',
   maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE_MS,
 });
 

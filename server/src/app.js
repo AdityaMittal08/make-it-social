@@ -4,6 +4,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
+const pool = require('./config/db');
+const logger = require('./config/logger');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const authRoutes = require('./modules/auth/auth.routes');
@@ -19,8 +21,14 @@ const searchRoutes = require('./modules/search/search.routes');
 
 const app = express();
 
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok' });
+app.get('/health', async (req, res) => {
+  try {
+    await pool.query({ text: 'SELECT 1', query_timeout: 5000 });
+    res.status(200).json({ status: 'ok' });
+  } catch (error) {
+    logger.error('Database health check failed', error.code || error.message);
+    res.status(503).json({ status: 'unavailable' });
+  }
 });
 
 app.use(helmet());
@@ -32,6 +40,17 @@ app.use(
     credentials: true,
   })
 );
+
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  const isStateChangingMethod = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+
+  if (isStateChangingMethod && origin && origin !== env.clientOrigin) {
+    return res.status(403).json({ status: 'fail', message: 'Origin not allowed.' });
+  }
+
+  next();
+});
 
 if (!env.isTest) {
   const apiLimiter = rateLimit({
